@@ -1,14 +1,16 @@
+
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
 
 // Rover MAC address
 uint8_t roverAddress[] = {
-    0xB0, 0xCB, 0xD8, 0xD6, 0x06, 0x10
+    0xA4, 0xF0, 0x0F, 0x5D, 0x87, 0x74
 };
 
 // ADC configuration
-const int JOYSTICK_PIN = 35;
+const int LEFT_JOYSTICK_PIN = 34;
+const int RIGHT_JOYSTICK_PIN = 35;
 
 const int ADC_MIN = 0;
 const int ADC_MAX = 4095;
@@ -53,7 +55,9 @@ void setup() {
 
     // ADC initialization
     analogReadResolution(12);
-    pinMode(JOYSTICK_PIN, INPUT);
+
+    pinMode(LEFT_JOYSTICK_PIN, INPUT);
+    pinMode(RIGHT_JOYSTICK_PIN, INPUT);
 
     // Wireless initialization
     WiFi.mode(WIFI_STA);
@@ -79,15 +83,17 @@ void setup() {
 }
 
 void loop() {
-    // Step 1: Read joystick ADC
-    int adcValue = analogRead(JOYSTICK_PIN);
+    // Step 1: Read both joystick ADC values
+    int leftADC = analogRead(LEFT_JOYSTICK_PIN);
+    int rightADC = analogRead(RIGHT_JOYSTICK_PIN);
 
-    // Step 2: Convert ADC to signed motor command
-    int pwmCommand = adcToPWM(adcValue);
+    // Step 2: Convert ADC to signed motor commands
+    int leftPWM = adcToPWM(leftADC);
+    int rightPWM = adcToPWM(rightADC);
 
     // Step 3: Construct data packet
-    sendData.leftMotor = 0;
-    sendData.rightMotor = pwmCommand;
+    sendData.leftMotor = leftPWM;
+    sendData.rightMotor = rightPWM;
     sendData.audio = 0;
 
     // Step 4: Transmit packet
@@ -98,11 +104,17 @@ void loop() {
     );
 
     // Step 5: Debugging
-    Serial.print("ADC: ");
-    Serial.print(adcValue);
+    Serial.print("Left ADC: ");
+    Serial.print(leftADC);
 
-    Serial.print(" | PWM: ");
-    Serial.print(pwmCommand);
+    Serial.print(" | Left PWM: ");
+    Serial.print(leftPWM);
+
+    Serial.print(" || Right ADC: ");
+    Serial.print(rightADC);
+
+    Serial.print(" | Right PWM: ");
+    Serial.print(rightPWM);
 
     if (result == ESP_OK) {
         Serial.println(" | Send requested");
