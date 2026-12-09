@@ -1,4 +1,3 @@
-
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
@@ -11,6 +10,10 @@ uint8_t roverAddress[] = {
 // ADC configuration
 const int LEFT_JOYSTICK_PIN = 34;
 const int RIGHT_JOYSTICK_PIN = 35;
+
+// Joystick switches
+const int LEFT_SWITCH = 18;
+const int RIGHT_SWITCH = 19;
 
 const int ADC_MIN = 0;
 const int ADC_MAX = 4095;
@@ -51,6 +54,7 @@ int adcToPWM(int adcValue) {
 }
 
 void setup() {
+
     Serial.begin(115200);
 
     // ADC initialization
@@ -58,6 +62,10 @@ void setup() {
 
     pinMode(LEFT_JOYSTICK_PIN, INPUT);
     pinMode(RIGHT_JOYSTICK_PIN, INPUT);
+
+    // Joystick switch initialization
+    pinMode(LEFT_SWITCH, INPUT_PULLUP);
+    pinMode(RIGHT_SWITCH, INPUT_PULLUP);
 
     // Wireless initialization
     WiFi.mode(WIFI_STA);
@@ -83,6 +91,7 @@ void setup() {
 }
 
 void loop() {
+
     // Step 1: Read both joystick ADC values
     int leftADC = analogRead(LEFT_JOYSTICK_PIN);
     int rightADC = analogRead(RIGHT_JOYSTICK_PIN);
@@ -94,7 +103,24 @@ void loop() {
     // Step 3: Construct data packet
     sendData.leftMotor = leftPWM;
     sendData.rightMotor = rightPWM;
-    sendData.audio = 0;
+
+    // Left switch: Horn
+    if (digitalRead(LEFT_SWITCH) == LOW) {
+
+        sendData.audio = 1;
+    }
+
+    // Right switch: Music
+    else if (digitalRead(RIGHT_SWITCH) == LOW) {
+
+        sendData.audio = 2;
+    }
+
+    // Neither switch: Silence
+    else {
+
+        sendData.audio = 0;
+    }
 
     // Step 4: Transmit packet
     esp_err_t result = esp_now_send(
@@ -115,6 +141,9 @@ void loop() {
 
     Serial.print(" | Right PWM: ");
     Serial.print(rightPWM);
+
+    Serial.print(" | Audio: ");
+    Serial.print(sendData.audio);
 
     if (result == ESP_OK) {
         Serial.println(" | Send requested");
